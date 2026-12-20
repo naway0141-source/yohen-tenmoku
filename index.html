@@ -305,7 +305,36 @@ for(const id of['slTemp','slCool','slAtmo','slIron','slThick','slFlux']){
 }
 $('btnFire').addEventListener('click',fire);
 $('btnSave').addEventListener('click',()=>{
-  const a=document.createElement('a');a.download='yohen_tenmoku.png';a.href=cv.toDataURL('image/png');a.click();});
+  // Composite the furoshiki pattern + bowl + rarity: cv alone is transparent
+  // and would lose the background the user picked.
+  const out=document.createElement('canvas');out.width=cv.width;out.height=cv.height+84;
+  const ctx=out.getContext('2d');
+  const finish=()=>{
+    const g=ctx.createRadialGradient(out.width/2,out.height*0.42,80,out.width/2,out.height*0.42,560);
+    g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,0.72)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,out.width,out.height);
+    ctx.drawImage(cv,0,0);
+    const rarity=$('rarity').textContent.trim();
+    if(rarity){
+      ctx.font='800 34px "Hiragino Sans","Meiryo",sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.shadowColor='rgba(0,0,0,0.85)';ctx.shadowBlur=10;
+      ctx.fillStyle='#e8eef7';ctx.fillText(rarity,out.width/2,cv.height+42);
+    }
+    const a=document.createElement('a');a.download='yohen_tenmoku.png';
+    a.href=out.toDataURL('image/png');a.click();
+  };
+  const img=new Image();
+  img.onload=()=>{
+    const m=/(\d+)px\s+(\d+)px/.exec(SCENES[sceneIdx].size||'');
+    const tw=m?+m[1]:img.width, th=m?+m[2]:img.height;
+    ctx.fillStyle='#060910';ctx.fillRect(0,0,out.width,out.height);
+    for(let y=0;y<out.height;y+=th)for(let x=0;x<out.width;x+=tw)ctx.drawImage(img,x,y,tw,th);
+    finish();
+  };
+  img.onerror=()=>{ctx.fillStyle='#060910';ctx.fillRect(0,0,out.width,out.height);finish();};
+  img.src=SCENES[sceneIdx].img;
+});
 // guriguri
 let drag=false,lastX=0,lastY=0;
 cv.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;cv.style.cursor='grabbing';cv.setPointerCapture(e.pointerId)});
